@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>फोटो लिंकर प्रो</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        :root { 
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            --card-bg: #ffffff; 
+            --text-primary: #2d3748; 
+            --text-secondary: #718096; 
+            --border-color: #e2e8f0; 
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1); 
+            --accent-color: #805ad5; 
+            --input-bg: #f8f9fa; 
+            --input-border: #ced4da; 
+            --input-focus: #805ad5; 
+            --success-color: #3fb950; 
+            --warning-color: #f59e0b; 
+            --danger-color: #ef4444; 
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; 
+            background: linear-gradient(135deg, #f7fafc 0%, #e3f2fd 100%); 
+            color: var(--text-primary); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            padding: 20px; 
+            line-height: 1.7; 
+        }
+        .auth-container { 
+            background-color: var(--card-bg); 
+            padding: 50px 40px; 
+            border-radius: 20px; 
+            box-shadow: var(--shadow-lg); 
+            width: 100%; 
+            max-width: 420px; 
+            text-align: center; 
+        }
+        .auth-container h1 { 
+            color: var(--accent-color); 
+            margin-bottom: 15px; 
+            font-size: 2.5em; 
+            font-weight: 700; 
+        }
+        .auth-container p { 
+            color: #666; 
+            margin-bottom: 30px; 
+            font-size: 1.1em; 
+        }
+        .form-group { 
+            margin-bottom: 25px; 
+            text-align: left; 
+        }
+        .form-group label { 
+            display: block; 
+            margin-bottom: 10px; 
+            font-weight: 600; 
+            color: var(--text-primary); 
+        }
+        .form-group input, .form-group select { 
+            width: 100%; 
+            padding: 15px; 
+            border: 1px solid var(--input-border); 
+            border-radius: 10px; 
+            font-size: 1em; 
+            background-color: var(--input-bg); 
+            transition: all 0.3s ease; 
+        }
+        .form-group input:focus, .form-group select:focus { 
+            outline: none; 
+            border-color: var(--input-focus); 
+            box-shadow: 0 0 0 3px rgba(128, 90, 213, 0.2); 
+        }
+        .login-btn { 
+            width: 100%; 
+            padding: 18px; 
+            background-color: var(--accent-color); 
+            color: white; 
+            border: none; 
+            border-radius: 10px; 
+            font-size: 1.1em; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            margin-top: 15px; 
+        }
+        .login-btn:hover { 
+            background-color: #6b46c1; 
+        }
+        .switch-mode { 
+            margin-top: 30px; 
+            color: #666; 
+            font-size: 0.9em; 
+        }
+        .switch-mode a { 
+            color: var(--accent-color); 
+            text-decoration: none; 
+            font-weight: 600; 
+        }
+        .error-message { 
+            color: var(--danger-color); 
+            background-color: #ffebee; 
+            padding: 12px; 
+            border-radius: 8px; 
+            margin-top: 15px; 
+            text-align: center; 
+            display: none; 
+        }
+
+        .app-container { 
+            display: none; 
+            width: 100%; 
+            max-width: 750px; 
+            background-color: var(--card-bg); 
+            border-radius: 20px; 
+            box-shadow: var(--shadow-lg); 
+            overflow: hidden; 
+            flex-direction: column; 
+            margin-top: 20px; 
+            animation: fadeIn 0.5s ease-out; 
+        }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        .header { 
+            background: var(--primary-gradient); 
+            color: white; 
+            padding: 25px 30px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            flex-wrap: wrap; 
+            gap: 10px; 
+        }
+        .header .user-info { 
+            display: flex; 
+            align-items: center; 
+            gap: 15px; 
+        }
+        .header .user-info span { 
+            font-weight: 600; 
+        }
+        .header .user-id { 
+            font-size: 0.8em; 
+            opacity: 0.8; 
+        }
+        .header .user-coins {
+            color: #FFD700; /* Gold color for coins */
+            font-weight: 700;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        .header .earnings-text { 
+            font-size: 1.3em; 
+            font-weight: 700; 
+            text-align: center; 
+        }
+
+        .dropdown { 
+            position: relative; 
+            display: inline-block; 
+        }
+        .dropbtn { 
+            background-color: transparent; 
+            color: white; 
+            font-size: 1.5em; 
+            border: none; 
+            cursor: pointer; 
+            padding: 5px; 
+            border-radius: 4px; 
+        }
+        .dropdown-content { 
+            display: none; 
+            position: absolute; 
+            right: 0; 
+            background-color: white; 
+            min-width: 160px; 
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2); 
+            z-index: 1; 
+            border-radius: 8px; 
+            overflow: hidden; 
+        }
+        .dropdown-content a { 
+            color: black; 
+            padding: 12px 16px; 
+            text-decoration: none; 
+            display: block; 
+            transition: background-color 0.2s; 
+            cursor: pointer; 
+        }
+        .dropdown-content a:hover { 
+            background-color: #f1f1f1; 
+        }
+        .dropdown:hover .dropdown-content { 
+            display: block; 
+        }
+        
+        .whatsapp-btn { 
+            background-color: #25D366; 
+            color: white; 
+            padding: 10px 20px; 
+            border-radius: 20px; 
+            text-decoration: none; 
+            font-weight: 600; 
+            font-size: 0.9em; 
+            transition: all 0.3s ease; 
+            display: none; 
+        }
+        .whatsapp-btn:hover { 
+            background-color: #128C7E; 
+            transform: translateY(-2px); 
+        }
+        
+        .main-content { 
+            padding: 30px; 
+            overflow-y: auto; 
+        }
+        .content-section { 
+            display: none; 
+        }
+        .content-section.active { 
+            display: block; 
+        }
+        
+        .referral-info-box { 
+            background-color: #f8f9fa; 
+            border: 1px solid #e9ecef; 
+            border-radius: 12px; 
+            padding: 20px; 
+            margin-bottom: 25px; 
+        }
+        .referral-info-box h3 { 
+            color: var(--accent-color); 
+            margin-bottom: 10px; 
+        }
+        .referral-stats { 
+            font-weight: 600; 
+            margin-bottom: 10px; 
+        }
+        .referral-option { 
+            margin-bottom: 20px; 
+            padding: 15px; 
+            background-color: #f1f3f5; 
+            border-radius: 10px; 
+        }
+        .referral-option h4 { 
+            color: var(--text-primary); 
+            margin-bottom: 10px; 
+            font-size: 1.1em; 
+        }
+        .referral-code-display { 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            margin-bottom: 15px; 
+            background-color: white; 
+            padding: 15px; 
+            border-radius: 10px; 
+            border: 1px solid var(--border-color);
+        }
+        .referral-code-display .code { 
+            font-size: 1.8em; 
+            font-weight: 700; 
+            color: var(--accent-color); 
+            letter-spacing: 3px; 
+            flex-grow: 1; 
+            text-align: center; 
+        }
+        .referral-link-display { 
+            display: flex; 
+            gap: 10px; 
+            margin-bottom: 15px; 
+        }
+        .referral-link-display input { 
+            flex-grow: 1; 
+            padding: 10px; 
+            border: 1px solid var(--input-border); 
+            border-radius: 6px; 
+            background-color: white; 
+        }
+        .copy-btn, .share-btn { 
+            background-color: var(--accent-color); 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            padding: 10px 15px; 
+            cursor: pointer; 
+            font-weight: 600; 
+        }
+        .share-btn { 
+            background-color: #25D366; 
+        }
+        .copy-btn:hover { 
+            background-color: #6b46c1; 
+        }
+        .share-btn:hover { 
+            background-color: #128C7E; 
+        }
+        
+        #image-list-container { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); 
+            gap: 25px; 
+        }
+        .image-card { 
+            background: var(--card-bg); 
+            border-radius: 12px; 
+            overflow: hidden; 
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05); 
+            transition: all 0.3s ease; 
+            border: 1px solid var(--border-color); 
+        }
+        .image-card:hover { 
+            transform: translateY(-8px); 
+            box-shadow: var(--shadow-lg); 
+        }
+        .image-card img { 
+            width: 100%; 
+            height: 200px; 
+            object-fit: cover; 
+            display: block; 
+        }
+        .image-card-content { 
+            padding: 20px; 
+            text-align: center; 
+        }
+        .image-description { 
+            color: var(--text-secondary); 
+            font-size: 0.9em; 
+            margin-bottom: 15px; 
+            min-height: 40px; 
+        }
+        .custom-link-container a { 
+            display: inline-block; 
+            background: var(--accent-color); 
+            color: white; 
+            padding: 12px 25px; 
+            border-radius: 25px; 
+            text-decoration: none; 
+            font-weight: 600; 
+        }
+        .no-images-message { 
+            color: #888; 
+            font-size: 1.2em; 
+            margin-top: 50px; 
+            text-align: center; 
+        }
+
+        /* Ad Container Style - Improved */
+        .ad-container {
+            margin: 20px auto;
+            text-align: center;
+            border: 1px dashed var(--border-color);
+            background-color: #f8f9fa;
+            grid-column: 1 / -1; 
+            padding: 10px;
+            border-radius: 8px;
+            min-width: 300px;
+            min-height: 250px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .ad-label {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            font-size: 0.7em;
+            color: var(--text-secondary);
+            background-color: rgba(255,255,255,0.7);
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+        .ad-container iframe {
+            border: none;
+            width: 100%;
+            height: 100%;
+            min-height: 250px;
+        }
+
+        /* Referral View Styles */
+        .referral-header { 
+            background: var(--primary-gradient); 
+            color: white; 
+            padding: 20px; 
+            border-radius: 12px; 
+            text-align: center; 
+            margin-bottom: 25px; 
+        }
+        .referral-list { 
+            background: var(--card-bg); 
+            border-radius: 15px; 
+            padding: 20px; 
+            box-shadow: var(--shadow-lg); 
+        }
+        .referral-item { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 15px; 
+            border-bottom: 1px solid var(--border-color); 
+        }
+        .referral-item:last-child { 
+            border-bottom: none; 
+        }
+        .referral-user-info h4 { 
+            color: var(--text-primary); 
+            margin-bottom: 5px; 
+        }
+        .referral-user-info p { 
+            color: var(--text-secondary); 
+            font-size: 0.9em; 
+        }
+        .referral-date { 
+            color: var(--text-secondary); 
+            font-size: 0.9em; 
+        }
+        .no-referrals { 
+            text-align: center; 
+            color: var(--text-secondary); 
+            padding: 40px; 
+        }
+        .back-to-photos-btn { 
+            background-color: var(--accent-color); 
+            color: white; 
+            padding: 10px 20px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            margin-bottom: 20px; 
+            transition: all 0.3s ease; 
+        }
+        .back-to-photos-btn:hover { 
+            background-color: #6b46c1; 
+        }
+
+        /* Referral Stats Box - New */
+        .referral-stats-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 25px;
+            color: white;
+            box-shadow: var(--shadow-lg);
+            text-align: center;
+        }
+        .referral-stats-box h3 {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            opacity: 0.9;
+        }
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            gap: 20px;
+        }
+        .stat-item {
+            flex: 1;
+            padding: 15px;
+            background-color: rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+        }
+        .stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        /* Withdrawal Section Styles */
+        .withdrawal-form-container { 
+            background-color: #f8f9fa; 
+            border: 1px solid #e9ecef; 
+            border-radius: 12px; 
+            padding: 25px; 
+        }
+        .withdrawal-form-container h2 { 
+            color: var(--accent-color); 
+            margin-bottom: 20px; 
+            text-align: center; 
+        }
+        .withdrawal-btn { 
+            width: 100%; 
+            padding: 15px; 
+            background-color: var(--success-color); 
+            color: white; 
+            border: none; 
+            border-radius: 10px; 
+            font-size: 1.1em; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+        }
+        .withdrawal-btn:hover { 
+            background-color: #2ea043; 
+        }
+        .withdrawal-btn:disabled { 
+            background-color: #a0aec0; 
+            cursor: not-allowed; 
+        }
+        
+        /* Withdrawal History Styles */
+        .history-list { 
+            background: var(--card-bg); 
+            border-radius: 15px; 
+            padding: 20px; 
+            box-shadow: var(--shadow-lg); 
+        }
+        .history-item { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 15px; 
+            border-bottom: 1px solid var(--border-color); 
+        }
+        .history-item:last-child { 
+            border-bottom: none; 
+        }
+        .history-info h4 { 
+            color: var(--text-primary); 
+            margin-bottom: 5px; 
+        }
+        .history-info p { 
+            color: var(--text-secondary); 
+            font-size: 0.9em; 
+        }
+        .history-amount { 
+            font-weight: 700; 
+            font-size: 1.1em; 
+        }
+        .status-pending { 
+            color: var(--warning-color); 
+        }
+        .status-approved { 
+            color: var(--success-color); 
+        }
+        .status-rejected { 
+            color: var(--danger-color); 
+        }
+
+        /* Withdrawal Confirmation Modal */
+        .withdrawal-confirm-modal { 
+            display: none; 
+            position: fixed; 
+            z-index: 1002; 
+            left: 0; 
+            top: 0; 
+            width: 100%; 
+            height: 100%; 
+            background-color: rgba(0,0,0,0.6); 
+            justify-content: center; 
+            align-items: center; 
+        }
+        .withdrawal-confirm-content { 
+            background-color: white; 
+            padding: 30px 40px; 
+            border-radius: 15px; 
+            text-align: center; 
+            color: var(--text-primary); 
+            max-width: 400px; 
+            box-shadow: var(--shadow-lg); 
+        }
+        .withdrawal-confirm-content h3 { 
+            color: var(--accent-color); 
+            margin-bottom: 20px; 
+            font-size: 1.5em; 
+        }
+        .withdrawal-confirm-content p { 
+            margin-bottom: 10px; 
+            font-size: 1.1em; 
+            line-height: 1.6; 
+        }
+        .withdrawal-confirm-content strong { 
+            color: var(--success-color); 
+        }
+        .modal-buttons { 
+            display: flex; 
+            justify-content: center; 
+            gap: 15px; 
+            margin-top: 25px; 
+        }
+        .modal-confirm-btn, .modal-cancel-btn { 
+            padding: 12px 25px; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 1em; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+        }
+        .modal-confirm-btn { 
+            background-color: var(--success-color); 
+            color: white; 
+        }
+        .modal-confirm-btn:hover { 
+            background-color: #2ea043; 
+        }
+        .modal-cancel-btn { 
+            background-color: var(--text-secondary); 
+            color: white; 
+        }
+        .modal-cancel-btn:hover { 
+            background-color: #4a5568; 
+        }
+        
+        /* Withdrawal Success Modal */
+        .withdrawal-success-modal { 
+            display: none; 
+            position: fixed; 
+            z-index: 1003; 
+            left: 0; 
+            top: 0; 
+            width: 100%; 
+            height: 100%; 
+            background-color: rgba(0,0,0,0.6); 
+            justify-content: center; 
+            align-items: center; 
+        }
+        .withdrawal-success-content { 
+            background-color: white; 
+            padding: 30px 40px; 
+            border-radius: 15px; 
+            text-align: center; 
+            color: var(--text-primary); 
+            max-width: 450px; 
+            box-shadow: var(--shadow-lg); 
+        }
+        .withdrawal-success-content h3 { 
+            color: var(--success-color); 
+            margin-bottom: 20px; 
+            font-size: 1.8em; 
+        }
+        .withdrawal-success-content p { 
+            margin-bottom: 12px; 
+            font-size: 1.1em; 
+            line-height: 1.6; 
+            color: var(--text-secondary); 
+        }
+        .withdrawal-success-content strong { 
+            color: var(--text-primary); 
+            font-weight: 700; 
+        }
+        .modal-close-btn { 
+            margin-top: 25px; 
+            padding: 12px 25px; 
+            background-color: var(--accent-color); 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 1em; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+        }
+        .modal-close-btn:hover { 
+            background-color: #6b46c1; 
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: var(--accent-color);
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design Improvements */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .header .user-info {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            #image-list-container {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            }
+            
+            .referral-link-display {
+                flex-direction: column;
+            }
+            
+            .copy-btn, .share-btn {
+                width: 100%;
+                margin-top: 10px;
+            }
+            
+            .modal-buttons {
+                flex-direction: column;
+            }
+            
+            .modal-confirm-btn, .modal-cancel-btn {
+                width: 100%;
+            }
+
+            .stats-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        /* Notification Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--text-primary);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            z-index: 1004;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .toast.success {
+            background-color: var(--success-color);
+        }
+        .toast.error {
+            background-color: var(--danger-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container" id="auth-container">
+        <h1>फोटो लिंकर प्रो</h1>
+        <p>अपना अकाउंट बनाएं और फोटो देखें</p>
+        <form id="auth-form" onsubmit="handleAuth(event)">
+            <div class="form-group" id="auth-name-group" style="display: none;">
+                <label for="auth-name">नाम</label>
+                <input type="text" id="auth-name" placeholder="अपना नाम डालें">
+            </div>
+            <div class="form-group" id="auth-referral-group" style="display: none;">
+                <label for="auth-referral-code">रेफरल कोड (वैकल्पिक)</label>
+                <input type="text" id="auth-referral-code" placeholder="4 अंकों का रेफरल कोड डालें" maxlength="4">
+            </div>
+            <div class="form-group">
+                <label for="auth-email">ईमेल</label>
+                <input type="email" id="auth-email" placeholder="अपना ईमेल डालें" required>
+            </div>
+            <div class="form-group">
+                <label for="auth-password">पासवर्ड</label>
+                <input type="password" id="auth-password" placeholder="अपना पासवर्ड डालें" required>
+            </div>
+            <div class="error-message" id="auth-error"></div>
+            <button type="submit" class="login-btn" id="auth-submit-btn">लॉगिन करें</button>
+            <div class="switch-mode">
+                नया आपका अकाउंट नहीं है? <a href="#" onclick="toggleAuthMode(); return false;">साइन अप करें</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="app-container" id="app-container">
+        <header class="header">
+            <div class="earnings-text" id="header-earnings-text">लोड हो रहा है...</div>
+            <div class="user-info" id="header-user-info">
+                <div>
+                    <span id="header-user-name">लोड हो रहा है...</span>
+                    <div class="user-id">ID: <span id="header-user-id">...</span></div>
+                    <div class="user-coins">कॉइन्स: <span id="header-user-coins">0</span></div>
+                </div>
+                <a href="#" id="whatsapp-link-btn" class="whatsapp-btn" target="_blank" rel="noopener noreferrer">WhatsApp सपोर्ट</a>
+                <div class="dropdown">
+                    <button class="dropbtn">⋮</button>
+                    <div class="dropdown-content">
+                        <a id="view-toggle-link" onclick="toggleView('referrals')">मेरे रेफरल</a>
+                        <a id="view-withdrawal-link" onclick="toggleView('withdrawal')">विड्रॉल</a>
+                        <a id="view-history-link" onclick="toggleView('withdrawal-history')">विड्रॉल हिस्ट्री</a>
+                        <a href="#" onclick="logout()">लॉगआउट</a>
+                    </div>
+                </div>
+            </div>
+        </header>
+        <main class="main-content">
+            <!-- फोटो व्यू -->
+            <div id="images-view" class="content-section active">
+                <div id="image-list-container"></div>
+                <div class="no-images-message" id="no-images-message" style="display: none;">जल्द ही नई फोटो आ रही हैं...</div>
+            </div>
+
+            <!-- रेफरल व्यू -->
+            <div id="referrals-view" class="content-section">
+                <button class="back-to-photos-btn" onclick="toggleView('images')">← वापस फोटो पर जाएं</button>
+                
+                <div class="referral-stats-box">
+                    <h3>🏆 आपकी रेफरल उपलब्धियां</h3>
+                    <div class="stats-row">
+                        <div class="stat-item">
+                            <div class="stat-value" id="referral-coins-earned">0</div>
+                            <div class="stat-label">रेफरल से कमाए कॉइन्स</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="referral-count-display">0</div>
+                            <div class="stat-label">कुल रेफरल</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="referral-header">
+                    <h1>मेरे रेफरल</h1>
+                    <p>उन सभी लोगों की सूची जिन्होंने आपके रेफरल कोड का उपयोग किया है</p>
+                </div>
+                <div class="referral-info-box">
+                    <h3>अपना रेफरल कोड और लिंक शेयर करें</h3>
+                    
+                    <div class="referral-option">
+                        <h4>🎯 रेफरल कोड (मैन्युअली डालने के लिए)</h4>
+                        <div class="referral-code-display">
+                            <div class="code" id="referral-page-code">0000</div>
+                            <button class="copy-btn" onclick="copyReferralPageCode()">कॉपी कोड</button>
+                        </div>
+                    </div>
+                    
+                    <div class="referral-option">
+                        <h4>🔗 रेफरल लिंक (डायरेक्ट साइन अप के लिए)</h4>
+                        <div class="referral-link-display">
+                            <input type="text" id="referral-page-link-text" readonly>
+                            <button class="copy-btn" onclick="copyReferralPageLink()">कॉपी लिंक</button>
+                            <button class="share-btn" onclick="shareOnWhatsApp()">व्हाट्सएप पर शेयर करें</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="referral-list" id="referral-list">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+
+            <!-- विड्रॉल व्यू -->
+            <div id="withdrawal-view" class="content-section">
+                <button class="back-to-photos-btn" onclick="toggleView('images')">← वापस फोटो पर जाएं</button>
+                <div class="withdrawal-form-container">
+                    <h2>विड्रॉल रिक्वेस्ट</h2>
+                    <form id="withdrawal-form" onsubmit="prepareWithdrawalConfirmation(event)">
+                        <div class="form-group">
+                            <label for="withdrawal-name">आपका नाम</label>
+                            <input type="text" id="withdrawal-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="withdrawal-upi">आपका UPI ID</label>
+                            <input type="text" id="withdrawal-upi" placeholder="example@ybl" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="withdrawal-amount">विड्रॉल राशि (₹)</label>
+                            <select id="withdrawal-amount" required>
+                                <option value="" disabled selected>राशि चुनें</option>
+                            </select>
+                        </div>
+                        <div class="error-message" id="withdrawal-error"></div>
+                        <button type="submit" class="withdrawal-btn" id="withdrawal-submit-btn">रिक्वेस्ट भेजें</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- विड्रॉल हिस्ट्री व्यू -->
+            <div id="withdrawal-history-view" class="content-section">
+                <button class="back-to-photos-btn" onclick="toggleView('images')">← वापस फोटो पर जाएं</button>
+                <div class="referral-header">
+                    <h1>विड्रॉल हिस्ट्री (पिछले 7 दिन)</h1>
+                    <p>आपके पिछले 7 दिनों की सभी विड्रॉल रिक्वेस्ट्स</p>
+                </div>
+                <div class="history-list" id="user-withdrawal-list">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- विड्रॉल कन्फर्मेशन मोडल -->
+    <div class="withdrawal-confirm-modal" id="withdrawal-confirm-modal">
+        <div class="withdrawal-confirm-content">
+            <h3>कृपया पुष्टि करें</h3>
+            <p>क्या आप वाकई <strong id="confirm-withdrawal-amount">0</strong> कॉइन्स निकालना चाहते हैं?</p>
+            <p>आपके पास कुल <strong id="confirm-user-coins">0</strong> कॉइन्स हैं।</p>
+            <div class="modal-buttons">
+                <button class="modal-confirm-btn" id="modal-confirm-btn" onclick="processWithdrawal()">पुष्टि करें</button>
+                <button class="modal-cancel-btn" onclick="closeWithdrawalConfirmModal()">रद्द करें</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- विड्रॉल सक्सेस मोडल -->
+    <div class="withdrawal-success-modal" id="withdrawal-success-modal">
+        <div class="withdrawal-success-content">
+            <h3>✅ रिक्वेस्ट सफलतापूर्वक भेजी गई!</h3>
+            <p>आपकी विड्रॉल रिक्वेस्ट का विवरण नीचे दिया गया है:</p>
+            <p><strong>नाम:</strong> <span id="success-name"></span></p>
+            <p><strong>UPI ID:</strong> <span id="success-upi"></span></p>
+            <p><strong>राशि:</strong> ₹<span id="success-amount"></span></p>
+            <p>हम आपके अनुरोध के 24-48 घंटों के भीतर भुगतान कर देंगे।</p>
+            <button class="modal-close-btn" onclick="closeWithdrawalSuccessModal()">ठीक है</button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <script>
+        // WARNING: Exposing Firebase config on client-side is a security risk.
+        // In a production environment, use environment variables and secure backend logic.
+        // Also, configure Firebase Security Rules to protect your database.
+        const firebaseConfig = { 
+            apiKey: "AIzaSyC8rXlCt4AdF7gnmymmqTe0lLBYkUjXoKA", 
+            authDomain: "basa-ddd83.firebaseapp.com", 
+            databaseURL: "https://basa-ddd83-default-rtdb.firebaseio.com", 
+            projectId: "basa-ddd83", 
+            storageBucket: "basa-ddd83.firebasestorage.app", 
+            messagingSenderId: "577548742694", 
+            appId: "1:577548742694:web:d5e2a9183de6cb47d1f6e7" 
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const usersRef = database.ref('users');
+        const imagesRef = database.ref('images');
+        const settingsRef = database.ref('appSettings');
+        const withdrawalsRef = database.ref('withdrawals');
+
+        let currentUser = JSON.parse(localStorage.getItem('photoLinkerUser')) || null;
+        let isSignUpMode = false;
+        let images = [];
+        let currentView = 'images';
+        let userCoins = 0;
+        let maxWithdrawalLimit = 100; // Default limit, will be updated from settings
+        let pendingWithdrawalData = null; // To store data before confirmation
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (currentUser) { 
+                showApp(); 
+            } else { 
+                showAuthForm(); 
+            }
+        });
+
+        function showAuthForm() { 
+            document.getElementById('auth-container').style.display = 'block'; 
+            document.getElementById('app-container').style.display = 'none'; 
+        }
+        
+        function showApp() { 
+            document.getElementById('auth-container').style.display = 'none'; 
+            document.getElementById('app-container').style.display = 'flex'; 
+            loadAppData(); 
+        }
+
+        function toggleAuthMode() {
+            isSignUpMode = !isSignUpMode;
+            const title = document.querySelector('.auth-container h1'); 
+            const submitBtn = document.getElementById('auth-submit-btn'); 
+            const switchText = document.querySelector('.switch-mode a'); 
+            const nameGroup = document.getElementById('auth-name-group');
+            const referralGroup = document.getElementById('auth-referral-group');
+            
+            if (isSignUpMode) { 
+                title.innerText = "फोटो लिंकर प्रो - साइन अप"; 
+                submitBtn.textContent = "साइन अप"; 
+                switchText.textContent = "पहले से लॉगिन करें?"; 
+                nameGroup.style.display = 'block'; 
+                referralGroup.style.display = 'block'; 
+            }
+            else { 
+                title.innerText = "फोटो लिंकर प्रो - लॉगिन"; 
+                submitBtn.textContent = "लॉगिन करें"; 
+                nameGroup.style.display = 'none'; 
+                referralGroup.style.display = 'none'; 
+            }
+        }
+
+        function showError(message, elementId = 'auth-error') { 
+            const errorEl = document.getElementById(elementId); 
+            errorEl.textContent = message; 
+            errorEl.style.display = 'block'; 
+            setTimeout(() => { 
+                errorEl.style.display = 'none'; 
+            }, 5000); 
+        }
+
+        // Toast notification function
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show ' + type;
+            
+            setTimeout(() => {
+                toast.className = 'toast';
+            }, 3000);
+        }
+
+        // Generate a unique 4-digit referral code
+        async function generateReferralCode() {
+            let newCode; 
+            let isUnique = false;
+            
+            while (!isUnique) { 
+                newCode = Math.floor(1000 + Math.random() * 9000).toString(); 
+                const snapshot = await usersRef.orderByChild('referralCode').equalTo(newCode).once('value'); 
+                if (!snapshot.exists()) { 
+                    isUnique = true; 
+                } 
+            }
+            
+            return newCode;
+        }
+
+        async function generateUniqueId() {
+            let newId; 
+            let isUnique = false;
+            
+            while (!isUnique) { 
+                newId = Math.floor(10000 + Math.random() * 90000).toString(); 
+                const snapshot = await usersRef.orderByChild('uniqueId').equalTo(newId).once('value'); 
+                if (!snapshot.exists()) { 
+                    isUnique = true; 
+                } 
+            }
+            
+            return newId;
+        }
+
+        async function handleAuth(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('auth-name'); 
+            const emailInput = document.getElementById('auth-email'); 
+            const passwordInput = document.getElementById('auth-password');
+            const referralCodeInput = document.getElementById('auth-referral-code');
+            const hashedPassword = CryptoJS.SHA256(passwordInput.value).toString(); 
+            const name = nameInput.value.trim(); 
+            const email = emailInput.value.trim();
+            const referralCode = referralCodeInput.value.trim();
+            
+            if (!email || !passwordInput.value) { 
+                showError('कृपया सभी जानकारी भरें।'); 
+                return; 
+            }
+            
+            if (isSignUpMode && !name) { 
+                showError('कृपया अपना नाम डालें।'); 
+                return; 
+            }
+            
+            if (isSignUpMode) {
+                usersRef.orderByChild('email').equalTo(email).once('value', async (snapshot) => {
+                    if (snapshot.exists()) { 
+                        showError('यह ईमेल पहले से पंजीकृत है!'); 
+                    }
+                    else {
+                        const userId = usersRef.push().key; 
+                        const uniqueId = await generateUniqueId(); 
+                        const referralCodeGenerated = await generateReferralCode();
+                        
+                        let newUserCoins = 0;
+                        let referrerUserId = null;
+                        
+                        if (referralCode && referralCode.length === 4) {
+                            const referrerSnapshot = await usersRef.orderByChild('referralCode').equalTo(referralCode).once('value');
+                            if (referrerSnapshot.exists()) {
+                                referrerUserId = Object.keys(referrerSnapshot.val())[0];
+                                newUserCoins = 2;
+                            } else {
+                                showError('अमान्य रेफरल कोड! कृपया सही कोड डालें या खाली छोड़ें।');
+                                return;
+                            }
+                        }
+                        
+                        usersRef.child(userId).set({ 
+                            name, 
+                            email, 
+                            password: hashedPassword, 
+                            uniqueId, 
+                            referralCode: referralCodeGenerated,
+                            referralCount: 0, 
+                            points: 0, 
+                            coins: newUserCoins,
+                            referredBy: referrerUserId || null, 
+                            signUpDate: firebase.database.ServerValue.TIMESTAMP 
+                        }).then(() => {
+                            if (referrerUserId) {
+                                usersRef.child(referrerUserId).update({
+                                    referralCount: firebase.database.ServerValue.increment(1),
+                                    coins: firebase.database.ServerValue.increment(5)
+                                });
+                            }
+                            showToast('सफलतापूर्वक साइन-अप हो गया! अब लॉगिन करें।', 'success');
+                            toggleAuthMode();
+                        }).catch((error) => { 
+                            showError('साइन-अप में त्रुटि: ' + error.message); 
+                        });
+                    }
+                });
+            } else {
+                usersRef.orderByChild('email').equalTo(email).once('value', (snapshot) => {
+                    const user = snapshot.val();
+                    if (user) { 
+                        const userId = Object.keys(user)[0]; 
+                        const userData = user[userId]; 
+                        if (userData.password === hashedPassword) { 
+                            currentUser = { userId, ...userData }; 
+                            localStorage.setItem('photoLinkerUser', JSON.stringify(currentUser)); 
+                            showApp(); 
+                        } else { 
+                            showError('गलत पासवर्ड!'); 
+                        } 
+                    }
+                    else { 
+                        showError('यह ईमेल पंजीकृत नहीं है!'); 
+                    }
+                });
+            }
+        }
+
+        function logout() { 
+            if (confirm('क्या आप लॉगआउट करना चाहते हैं?')) { 
+                currentUser = null; 
+                localStorage.removeItem('photoLinkerUser'); 
+                location.reload(); 
+            } 
+        }
+
+        function loadAppData() {
+            document.getElementById('header-user-name').innerText = currentUser.name; 
+            document.getElementById('header-user-id').innerText = currentUser.uniqueId;
+            
+            settingsRef.on('value', (snapshot) => {
+                const settings = snapshot.val() || {}; 
+                const headerTextEl = document.getElementById('header-earnings-text'); 
+                const whatsappBtn = document.getElementById('whatsapp-link-btn');
+                
+                if (settings.headerText && settings.headerText.trim() !== '') { 
+                    headerTextEl.innerText = settings.headerText; 
+                } else { 
+                    headerTextEl.innerText = "फोटो लिंकर प्रो"; 
+                }
+                
+                if (settings.whatsappLink && settings.whatsappLink.trim() !== '') {
+                    let link = settings.whatsappLink.trim();
+                    if (!link.startsWith('https://wa.me/') && !link.startsWith('http')) {
+                        link = `https://wa.me/${link.replace(/[^0-9]/g, '')}`;
+                    }
+                    whatsappBtn.href = link;
+                    whatsappBtn.style.display = 'inline-block';
+                } else { 
+                    whatsappBtn.style.display = 'none'; 
+                }
+
+                if (settings.maxWithdrawalLimit && !isNaN(settings.maxWithdrawalLimit)) {
+                    maxWithdrawalLimit = parseInt(settings.maxWithdrawalLimit, 10);
+                } else {
+                    maxWithdrawalLimit = 100;
+                }
+            });
+
+            loadUserStats(); 
+            imagesRef.on('value', (snapshot) => { 
+                const data = snapshot.val(); 
+                images = data ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : []; 
+                renderImages(); 
+            });
+        }
+        
+        // यह फंक्शन अब रियल-टाइम लिस्टर सेट करता है और ऑप्शन भी भरता है
+        function loadUserStats() {
+            const userRef = usersRef.child(currentUser.userId);
+            
+            // महत्वपूर्ण: यह एक रियल-टाइम लिस्टर है। जैसे ही एडमिन डेटाबेस में इस यूजर के कॉइन्स बदलेगा (जैसे विड्रॉल रिजेक्ट करने पर),
+            // यह फंक्शन तुरंत चलेगा और UI को अपडेट कर देगा।
+            userRef.on('value', (snapshot) => {
+                const userData = snapshot.val();
+                if (!userData) return;
+
+                const referralCount = userData.referralCount || 0; 
+                const coins = userData.coins || 0;
+                const referralCode = userData.referralCode || '0000';
+                userCoins = coins;
+
+                document.getElementById('header-user-coins').innerText = userCoins;
+                const coinsEarnedFromReferrals = referralCount * 5;
+                document.getElementById('referral-page-code').innerText = referralCode;
+                const referralLink = `${window.location.origin}${window.location.pathname}?ref=${referralCode}`;
+                document.getElementById('referral-page-link-text').value = referralLink;
+                document.getElementById('referral-coins-earned').innerText = coinsEarnedFromReferrals;
+                document.getElementById('referral-count-display').innerText = referralCount;
+                
+                // जब उपयोगकर्ता के कॉइन्स मिल जाएं, तब विड्रॉल ऑप्शन भरें
+                populateWithdrawalAmounts(); 
+            });
+        }
+
+        // विज्ञापन कंटेनर बनाने के लिए नया और सुरक्षित फंक्शन
+        function createAdContainer() {
+            const adContainer = document.createElement('div');
+            adContainer.className = 'ad-container';
+            
+            const adLabel = document.createElement('div');
+            adLabel.className = 'ad-label';
+            adLabel.textContent = 'विज्ञापन';
+            adContainer.appendChild(adLabel);
+            
+            const adDiv = document.createElement('div');
+            adDiv.id = `container-f055d8fb86a0ba1254492ee238a590e9`;
+            adDiv.style.width = '300px';
+            adDiv.style.height = '250px';
+            adDiv.style.margin = '0 auto';
+            
+            adContainer.appendChild(adDiv);
+            
+            const adScript = document.createElement('script');
+            adScript.async = true;
+            adScript.setAttribute('data-cfasync', 'false');
+            adScript.src = '//pl27762661.effectivegatecpm.com/f055d8fb86a0ba1254492ee238a590e9/invoke.js';
+            
+            document.body.appendChild(adScript);
+            
+            return adContainer;
+        }
+
+        function renderImages() {
+            const container = document.getElementById('image-list-container'); 
+            const noImagesMsg = document.getElementById('no-images-message'); 
+            container.innerHTML = '';
+            
+            if (images.length === 0) { 
+                noImagesMsg.style.display = 'block'; 
+                return; 
+            }
+            
+            noImagesMsg.style.display = 'none';
+            
+            let adCounter = 0;
+            images.forEach((image, index) => {
+                const card = document.createElement('div'); 
+                card.className = 'image-card';
+                // --- यहाँ परिवर्तन किया गया है ---
+                card.innerHTML = `
+                    <img src="${image.imageLink}" alt="फोटो" loading="lazy" onerror="this.src='https://via.placeholder.com/280x200.png?text=Image+Not+Found'">
+                    <div class="image-card-content">
+                        <p class="image-description">${image.description || image.desc || image.photoDescription || image.text || ''}</p>
+                        ${image.customLink ? `<div class="custom-link-container"><a href="${image.customLink}" target="_blank">लिंक पर ओके करें</a></div>` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+                
+                adCounter++;
+                if (adCounter % 3 === 0) {
+                    const adContainer = createAdContainer();
+                    container.appendChild(adContainer);
+                }
+            });
+        }
+
+        function copyReferralPageCode() {
+            const code = document.getElementById('referral-page-code').innerText;
+            navigator.clipboard.writeText(code).then(() => { 
+                showToast('रेफरल कोड कॉपी हो गया!', 'success');
+            });
+        }
+
+        function copyReferralPageLink() {
+            const link = document.getElementById('referral-page-link-text').value;
+            navigator.clipboard.writeText(link).then(() => { 
+                showToast('रेफरल लिंक कॉपी हो गया!', 'success');
+            });
+        }
+
+        function shareOnWhatsApp() {
+            const referralCode = document.getElementById('referral-page-code').innerText;
+            const referralLink = document.getElementById('referral-page-link-text').value;
+            const message = encodeURIComponent(`मेरे द्वारा रेफर किए गए इस ऐप पर जुड़ें और पैसे कमाएं!\n\nरेफरल कोड: ${referralCode}\nरेफरल लिंक: ${referralLink}`);
+            window.open(`https://wa.me/?text=${message}`, '_blank');
+        }
+
+        function toggleView(view) {
+            document.querySelectorAll('.content-section').forEach(section => section.classList.remove('active'));
+            document.getElementById(`${view}-view`).classList.add('active');
+            currentView = view;
+
+            if (view === 'referrals') {
+                loadMyReferrals();
+            } else if (view === 'withdrawal-history') {
+                loadMyWithdrawalHistory();
+            }
+        }
+
+        function loadMyReferrals() {
+            usersRef.orderByChild('referredBy').equalTo(currentUser.userId).on('value', (snapshot) => {
+                const referralListEl = document.getElementById('referral-list'); 
+                referralListEl.innerHTML = '';
+                const referrals = snapshot.val();
+                
+                if (!referrals) { 
+                    referralListEl.innerHTML = '<div class="no-referrals">आपने अभी तक किसी को रेफर नहीं किया है। अपना कोड शेयर करें और शुरुआत करें!</div>'; 
+                    return; 
+                }
+                
+                Object.keys(referrals).forEach(userId => {
+                    const user = referrals[userId]; 
+                    const item = document.createElement('div'); 
+                    item.className = 'referral-item';
+                    const signUpDate = user.signUpDate ? new Date(user.signUpDate).toLocaleDateString('hi-IN') : 'हाल ही में';
+                    item.innerHTML = `
+                        <div class="referral-user-info">
+                            <h4>${user.name || 'अज्ञात यूजर'}</h4>
+                            <p>${user.email}</p>
+                        </div>
+                        <div class="referral-date">${signUpDate}</div>
+                    `;
+                    referralListEl.appendChild(item);
+                });
+            });
+        }
+        
+        function loadMyWithdrawalHistory() {
+            withdrawalsRef.orderByChild('userId').equalTo(currentUser.userId).on('value', (snapshot) => {
+                const historyListEl = document.getElementById('user-withdrawal-list'); 
+                historyListEl.innerHTML = '';
+                const history = snapshot.val();
+                
+                if (!history) { 
+                    historyListEl.innerHTML = '<div class="no-referrals">आपके कोई विड्रॉल रिक्वेस्ट नहीं हैं।</div>'; 
+                    return; 
+                }
+
+                const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+                let hasRecentHistory = false;
+                
+                Object.keys(history).forEach(requestId => {
+                    const request = history[requestId];
+                    if (request.timestamp > sevenDaysAgo) {
+                        hasRecentHistory = true;
+                        const item = document.createElement('div'); 
+                        item.className = 'history-item';
+                        const requestDate = new Date(request.timestamp).toLocaleString('hi-IN');
+                        let statusClass = 'status-pending'; 
+                        let statusText = 'Pending';
+                        
+                        if (request.status === 'approved') { 
+                            statusClass = 'status-approved'; 
+                            statusText = 'Approved'; 
+                        }
+                        else if (request.status === 'rejected') { 
+                            statusClass = 'status-rejected'; 
+                            statusText = 'Rejected'; 
+                        }
+
+                        item.innerHTML = `
+                            <div class="history-info">
+                                <h4>₹${request.amount}</h4>
+                                <p>${requestDate}</p>
+                            </div>
+                            <div class="history-amount ${statusClass}">${statusText}</div>
+                        `;
+                        historyListEl.appendChild(item);
+                    }
+                });
+                
+                if (!hasRecentHistory) {
+                    historyListEl.innerHTML = '<div class="no-referrals">पिछले 7 दिनों में कोई विड्रॉल रिक्वेस्ट नहीं।</div>';
+                }
+            });
+        }
+        
+        // इस फंक्शन को अपडेट किया गया है
+        function populateWithdrawalAmounts() {
+            const select = document.getElementById('withdrawal-amount');
+            const maxAmount = Math.min(userCoins, maxWithdrawalLimit);
+            
+            select.innerHTML = '';
+            
+            const defaultOption = document.createElement('option');
+            defaultOption.value = "";
+            defaultOption.disabled = true;
+            defaultOption.selected = true;
+            defaultOption.textContent = "राशि चुनें";
+            select.appendChild(defaultOption);
+
+            if (maxAmount <= 0) {
+                const noCoinsOption = document.createElement('option');
+                noCoinsOption.value = "";
+                noCoinsOption.disabled = true;
+                noCoinsOption.textContent = "आपके पास कॉइन्स नहीं हैं";
+                select.appendChild(noCoinsOption);
+                return;
+            }
+            
+            for (let i = 1; i <= maxAmount; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `₹${i}`;
+                select.appendChild(option);
+            }
+        }
+
+        function prepareWithdrawalConfirmation(event) {
+            event.preventDefault();
+            const name = document.getElementById('withdrawal-name').value.trim();
+            const upiId = document.getElementById('withdrawal-upi').value.trim();
+            const amount = parseInt(document.getElementById('withdrawal-amount').value, 10);
+
+            const upiRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/;
+            if (!upiRegex.test(upiId)) {
+                showError('कृपया एक वैध UPI ID दर्ज करें (जैसे: example@ybl)', 'withdrawal-error');
+                return;
+            }
+
+            if (!name || !upiId || !amount) {
+                showError('कृपया सभी जानकारी भरें।', 'withdrawal-error');
+                return;
+            }
+
+            if (amount > userCoins) {
+                showError(`आपके पास केवल ${userCoins} कॉइन्स हैं। आप ${amount} कॉइन्स विड्रॉ नहीं कर सकते।`, 'withdrawal-error');
+                return;
+            }
+
+            pendingWithdrawalData = { name, upiId, amount };
+
+            document.getElementById('confirm-withdrawal-amount').innerText = amount;
+            document.getElementById('confirm-user-coins').innerText = userCoins;
+            
+            document.getElementById('withdrawal-confirm-modal').style.display = 'flex';
+        }
+
+        function processWithdrawal() {
+            if (!pendingWithdrawalData) return;
+
+            const { name, upiId, amount } = pendingWithdrawalData;
+            
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'प्रोसेसिंग...';
+            
+            const userCoinsRef = usersRef.child(currentUser.userId).child('coins');
+            
+            userCoinsRef.transaction((currentCoins) => {
+                if (currentCoins !== null && currentCoins >= amount) {
+                    return currentCoins - amount;
+                } else {
+                    return; 
+                }
+            }).then((result) => {
+                if (result.committed) {
+                    const withdrawalData = {
+                        userId: currentUser.userId,
+                        userName: name,
+                        userEmail: currentUser.email,
+                        upiId: upiId,
+                        amount: amount,
+                        status: 'pending',
+                        timestamp: firebase.database.ServerValue.TIMESTAMP
+                    };
+
+                    withdrawalsRef.push(withdrawalData).then(() => {
+                        document.getElementById('success-name').innerText = name;
+                        document.getElementById('success-upi').innerText = upiId;
+                        document.getElementById('success-amount').innerText = amount;
+                        document.getElementById('withdrawal-success-modal').style.display = 'flex';
+                        
+                        document.getElementById('withdrawal-form').reset();
+                        closeWithdrawalConfirmModal();
+                        toggleView('images');
+                        
+                        showToast('विड्रॉल रिक्वेस्ट सफलतापूर्वक भेजी गई!', 'success');
+                    }).catch(error => {
+                        console.error("Failed to create withdrawal request after deducting coins. Manual intervention needed.", error);
+                        userCoinsRef.set(firebase.database.ServerValue.increment(amount)); // Rollback
+                        showToast('रिक्वेस्ट बनाने में त्रुटि। कॉइन्स वापस कर दिए गए हैं। कृपया फिर से कोशिश करें।', 'error');
+                        closeWithdrawalConfirmModal();
+                    }).finally(() => {
+                        confirmBtn.disabled = false;
+                        confirmBtn.textContent = 'पुष्टि करें';
+                    });
+                } else {
+                    showError('लेन-देन के समय अपर्याप्त कॉइन्स। कृपया अपना बैलेंस रीफ्रेश करें और फिर से कोशिश करें।', 'withdrawal-error');
+                    closeWithdrawalConfirmModal();
+                    confirmBtn.disabled = false;
+                    confirmBtn.textContent = 'पुष्टि करें';
+                }
+            }).catch(error => {
+                showError('विड्रॉल प्रोसेस में त्रुटि: ' + error.message, 'withdrawal-error');
+                closeWithdrawalConfirmModal();
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'पुष्टि करें';
+            });
+        }
+
+        function closeWithdrawalConfirmModal() {
+            document.getElementById('withdrawal-confirm-modal').style.display = 'none';
+            pendingWithdrawalData = null;
+        }
+        
+        function openWithdrawalSuccessModal() {
+            document.getElementById('withdrawal-success-modal').style.display = 'flex';
+        }
+
+        function closeWithdrawalSuccessModal() {
+            document.getElementById('withdrawal-success-modal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
